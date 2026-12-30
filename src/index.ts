@@ -117,7 +117,7 @@ async function getInfo(options: SvnOptions, pathOrUrl: string): Promise<XmlObjec
 
 let locale = locales.en;
 
-function translate(key: keyof Locale, values: Record<string, string> = {
+function translate(key: keyof Locale, values: Record<string, string> = {}): string {
   const message = locale[key];
 
   return message.replace(/\{(\w+)\}/g, (_, name: string) => {
