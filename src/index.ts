@@ -256,7 +256,7 @@ async function getOutputs(options: SvnOptions, workspace: string, revision?: str
 }
 
 async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
-  let workspaceStats;
+  let workspaceStats: Awaited<ReturnType<typeof stat>> | undefined;
 
   try {
     workspaceStats = await stat(workspace);
