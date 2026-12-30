@@ -26,10 +26,7 @@ type SvnOptions = {
 };
 
 class SvnError extends Error {
-  constructor(
-    message: string,
-    readonly code: number | null
-  ) {
+  constructor(message: string) {
     super(message);
   }
 }
@@ -152,7 +149,6 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
   return new Promise((resolve, reject) => {
     let stdout = '';
     let stderr = '';
-    let settled = false;
 
     const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
       stdio: ['pipe', 'pipe', 'pipe']
@@ -178,28 +174,18 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     });
 
     child.stdin.once('error', (error: NodeJS.ErrnoException) => {
-      if (error.code === 'EPIPE' || settled) {
-        return;
+      if (error.code !== 'EPIPE') {
+        reject(error);
       }
-
-      settled = true;
-
-      reject(error);
     });
 
     if (options.password) {
-      child.stdin.end(`${options.password}\n`);
+      child.stdin.end(`${options.password}\\n`);
     } else {
       child.stdin.end();
     }
 
     child.once('error', (error: NodeJS.ErrnoException) => {
-      if (settled) {
-        return;
-      }
-
-      settled = true;
-
       if (error.code === 'ENOENT') {
         reject(new Error(translate('svnNotFound')));
       } else {
@@ -208,21 +194,17 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     });
 
     child.once('close', code => {
-      if (!settled) {
-        settled = true;
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        const message =
+          quiet && stderr.trim()
+            ? stderr.trim()
+            : translate('commandFailed', {
+                code: `${code}`
+              });
 
-        if (code === 0) {
-          resolve(stdout);
-        } else {
-          const message =
-            quiet && stderr.trim()
-              ? stderr.trim()
-              : translate('commandFailed', {
-                  code: `${code}`
-                });
-
-          reject(new SvnError(message, code));
-        }
+        reject(new SvnError(message));
       }
     });
   });
@@ -263,7 +245,7 @@ async function getRepositoryInfo(options: SvnOptions, pathOrUrl: string): Promis
 
 async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
   const entry = await getInfo(options, workspace);
-  const revision = getXmlString(entry['@_revision']);
+  const revision = getXmlString(entry['@revision']);
   const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', workspace], true);
   const logEntries = getXmlObject(parseXml(log).log);
   const logEntry = getXmlObject(logEntries?.logentry);
@@ -326,11 +308,11 @@ async function removeMissingFiles(options: SvnOptions, workspace: string): Promi
   const missing = entries.filter(entry => {
     const wcStatus = getXmlObject(entry['wc-status']);
 
-    return wcStatus?.['@_item'] === 'missing';
+    return wcStatus?.['@item'] === 'missing';
   });
 
   for (const entry of missing) {
-    const path = getXmlString(entry['@_path']);
+    const path = getXmlString(entry['@path']);
 
     if (path) {
       await runSvn(options, ['delete', '--force', '--', resolve(path)]);
