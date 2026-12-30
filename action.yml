@@ -30,7 +30,7 @@ inputs:
   language:
     description: Action language (en or zh-CN)
     required: false
-    default: zh-CN
+    default: en
 
 outputs:
   revision:
