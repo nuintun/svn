@@ -233,7 +233,7 @@ const runSvn = (options: SvnOptions, commandArgs: string[], quiet = false): Prom
 
       const message = quiet && stderr.trim()
         ? stderr.trim()
-        : translate('commandFailed', { code: String(code) });
+        : translate('commandFailed', { code: `${code}` });
 
       rejectPromise(new SvnError(message, code));
     });
@@ -399,5 +399,5 @@ const main = async (): Promise<void> => {
 };
 
 main().catch((error: unknown) => {
-  core.setFailed(error instanceof Error ? error.message : String(error));
+  core.setFailed(error instanceof Error ? error.message : `${error}`);
 });
