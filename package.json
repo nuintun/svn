@@ -10,6 +10,7 @@
   },
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "lint": "tsc --noEmit",
     "format": "oxfmt --no-ignore=vcs",
@@ -20,16 +21,16 @@
     "build": "pnpm lint && pnpm build:compile && pnpm build:bundle"
   },
   "dependencies": {
-    "@actions/core": "^2.0.2",
+    "@actions/core": "^3.0.1",
     "fast-xml-parser": "^5.12.2"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^29.1.2",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@types/node": "^26.6.12",
-    "oxfmt": "^0.83.0",
-    "rimraf": "^6.1.6",
-    "rollup": "^5.0.4",
+    "oxfmt": "^0.84.0",
+    "rimraf": "^6.1.7",
+    "rollup": "^5.2.1",
     "typescript": "^7.1.2"
   }
 }
