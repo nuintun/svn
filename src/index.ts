@@ -276,7 +276,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     try {
       workspaceInfo = await getInfo(options, workspace);
     } catch (error) {
-      if (!(error instanceof SvnError) || !/\\bE155007:/.test(error.message)) {
+      if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
         throw error;
       }
     }
