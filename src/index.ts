@@ -54,7 +54,7 @@ const locales: Record<string, Locale> = {
     commit: '正在提交 SVN 工作副本：{workspace}',
     invalidCommand: '不支持的 SVN 命令：{command}',
     missingInput: '缺少必填参数：{name}',
-    invalidLanguage: '不支持语言：{language}，将使用英文。',
+    invalidLanguage: '不支持语言：{language}，将使用简体中文。',
     svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     emptyTarget: '目标路径不是 SVN 工作副本，且目录非空：{workspace}',
