@@ -6,7 +6,7 @@ import * as core from '@actions/core';
 import { spawn } from 'node:child_process';
 import { XMLParser } from 'fast-xml-parser';
 import { dirname, resolve } from 'node:path';
-import { mkdir, readdir, stat } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 
 type Locale = {
   checkout: string;
@@ -16,7 +16,7 @@ type Locale = {
   missingInput: string;
   svnNotFound: string;
   commandFailed: string;
-  emptyTarget: string;
+  invalidWorkspace: string;
   repositoryMismatch: string;
 };
 
@@ -40,7 +40,7 @@ const locales: Record<string, Locale> = {
     missingInput: 'Input required: {name}',
     svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
     commandFailed: 'SVN command failed with exit code {code}.',
-    emptyTarget: 'The target path is not an SVN working copy and is not empty: {workspace}',
+    invalidWorkspace: 'The target path is not a directory: {workspace}',
     repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
   },
   'zh-CN': {
@@ -51,7 +51,7 @@ const locales: Record<string, Locale> = {
     missingInput: '缺少必填参数：{name}',
     svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
-    emptyTarget: '目标路径不是 SVN 工作副本，且目录非空：{workspace}',
+    invalidWorkspace: '目标路径不是目录：{workspace}',
     repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
   }
 };
@@ -227,8 +227,7 @@ function getSvnOptions(): SvnOptions {
   };
 }
 
-async function getRepositoryInfo(options: SvnOptions, pathOrUrl: string): Promise<{ url: string; uuid: string }> {
-  const entry = await getInfo(options, pathOrUrl);
+function getRepositoryInfo(entry: XmlObject): { url: string; uuid: string } {
   const repository = getXmlObject(entry.repository);
   const url = getXmlString(entry.url).replace(/\/+$/, '');
   const uuid = getXmlString(repository?.uuid);
@@ -240,18 +239,18 @@ async function getRepositoryInfo(options: SvnOptions, pathOrUrl: string): Promis
   return { url, uuid };
 }
 
-async function getOutputs(options: SvnOptions, workspace: string, revision?: string): Promise<void> {
-  if (!revision) {
-    const entry = await getInfo(options, workspace);
-    revision = getXmlString(entry['@revision']);
-  }
-  const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', workspace], true);
+async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
+  const log = await runSvn(options, ['log', '--xml', '--limit', '1', '--', workspace], true);
   const logEntries = getXmlObject(parseXml(log).log);
   const logEntry = getXmlObject(logEntries?.logentry);
-  const message = getXmlString(logEntry?.msg);
+  const revision = getXmlString(logEntry?.['@revision']);
+
+  if (!logEntry || !revision || typeof logEntry.msg !== 'string') {
+    throw new Error('Invalid SVN log XML.');
+  }
 
   core.setOutput('revision', revision);
-  core.setOutput('message', message);
+  core.setOutput('message', logEntry.msg);
 }
 
 async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
@@ -269,17 +268,22 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
   if (workspaceStats) {
     if (!workspaceStats.isDirectory()) {
-      throw new Error(translate('emptyTarget', { workspace }));
+      throw new Error(translate('invalidWorkspace', { workspace }));
     }
 
     workspaceInfo = await getInfo(options, workspace).catch(() => undefined);
   }
 
-  if (workspaceInfo && getXmlObject(workspaceInfo['wc-info'])) {
-    const [workspaceRepository, repositoryInfo] = await Promise.all([
-      getRepositoryInfo(options, workspace),
-      getRepositoryInfo(options, repository)
-    ]);
+  if (workspaceInfo) {
+    const workingCopy = getXmlObject(workspaceInfo['wc-info']);
+    const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
+
+    if (!workingCopy || !workingCopyRoot || resolve(workingCopyRoot) !== workspace) {
+      throw new Error(`Invalid SVN working copy: ${workspace}`);
+    }
+
+    const workspaceRepository = getRepositoryInfo(workspaceInfo);
+    const repositoryInfo = getRepositoryInfo(await getInfo(options, repository));
 
     if (workspaceRepository.uuid !== repositoryInfo.uuid || workspaceRepository.url !== repositoryInfo.url) {
       throw new Error(translate('repositoryMismatch', { workspace }));
@@ -289,10 +293,6 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
     await runSvn(options, ['update', ...(revision ? ['--revision', revision] : []), workspace]);
   } else {
-    if (workspaceStats && (await readdir(workspace)).length > 0) {
-      throw new Error(translate('emptyTarget', { workspace }));
-    }
-
     await mkdir(dirname(workspace), { recursive: true });
 
     core.info(translate('checkout', { repository }));
@@ -321,15 +321,13 @@ async function removeMissingFiles(options: SvnOptions, workspace: string): Promi
   }
 }
 
-async function commit(options: SvnOptions, workspace: string, message: string): Promise<string | undefined> {
+async function commit(options: SvnOptions, workspace: string, message: string): Promise<void> {
   core.info(translate('commit', { workspace }));
 
   await removeMissingFiles(options, workspace);
   await runSvn(options, ['add', '--force', workspace]);
 
-  const output = await runSvn(options, ['commit', '--message', message, workspace]);
-
-  return /Committed revision (\\d+)\\./.exec(output)?.[1];
+  await runSvn(options, ['commit', '--message', message, workspace]);
 }
 
 async function main(): Promise<void> {
@@ -343,21 +341,20 @@ async function main(): Promise<void> {
 
   const workspace = resolve(getInput('workspace', true));
 
+  const options = getSvnOptions();
+
   if (command === 'checkout') {
     const repository = getInput('repository', true);
     const revision = getInput('revision');
-    const options = getSvnOptions();
 
     await checkout(options, repository, workspace, revision);
-    await getOutputs(options, workspace);
   } else {
     const message = getInput('message', true, false);
-    const options = getSvnOptions();
 
-    const revision = await commit(options, workspace, message);
-
-    await getOutputs(options, workspace, revision);
+    await commit(options, workspace, message);
   }
+
+  await getOutputs(options, workspace);
 }
 
 main().catch((error: unknown) => {
