@@ -46,7 +46,7 @@ The action automatically schedules missing files for deletion and adds new files
 | `message`                | Commit   | Commit message.                                                                                                                                                     |
 | `revision`               | No       | Revision to check out or update to.                                                                                                                                 |
 | `trustServerCertificate` | No       | Comma-separated certificate failures to trust: `unknown-ca`, `cn-mismatch`, `expired`, `not-yet-valid`, or `other`. No certificate failures are trusted by default. |
-| `language`               | No       | Log language: `auto`, `en`, or `zh-CN`. Defaults to `auto`.                                                                                                         |
+| `language`               | No       | Log language: `en` or `zh-CN`. Defaults to `zh-CN`.                                                                                                                 |
 
 ## Requirements
 
