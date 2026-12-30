@@ -151,6 +151,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     let stderr = '';
 
     const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
+      env: { ...process.env, LC_ALL: 'C' },
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
@@ -175,6 +176,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
 
     child.stdin.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code !== 'EPIPE') {
+        child.kill();
         reject(error);
       }
     });
@@ -239,9 +241,11 @@ async function getRepositoryInfo(options: SvnOptions, pathOrUrl: string): Promis
   return { url, uuid };
 }
 
-async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
-  const entry = await getInfo(options, workspace);
-  const revision = getXmlString(entry['@revision']);
+async function getOutputs(options: SvnOptions, workspace: string, revision?: string): Promise<void> {
+  if (!revision) {
+    const entry = await getInfo(options, workspace);
+    revision = getXmlString(entry['@revision']);
+  }
   const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', workspace], true);
   const logEntries = getXmlObject(parseXml(log).log);
   const logEntry = getXmlObject(logEntries?.logentry);
@@ -257,7 +261,13 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
   try {
     workspaceInfo = await getInfo(options, workspace);
   } catch (error) {
-    if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
+    if (error instanceof SvnError && /\bE155010:/.test(error.message)) {
+      const parentInfo = await getInfo(options, dirname(workspace));
+
+      if (getXmlObject(parentInfo['wc-info'])) {
+        throw error;
+      }
+    } else if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
       throw error;
     }
   }
@@ -316,12 +326,20 @@ async function removeMissingFiles(options: SvnOptions, workspace: string): Promi
   }
 }
 
-async function commit(options: SvnOptions, workspace: string, message: string): Promise<void> {
+async function commit(options: SvnOptions, workspace: string, message: string): Promise<string> {
   core.info(translate('commit', { workspace }));
 
   await removeMissingFiles(options, workspace);
   await runSvn(options, ['add', '--force', workspace]);
-  await runSvn(options, ['commit', '--message', message, workspace]);
+
+  const output = await runSvn(options, ['commit', '--message', message, workspace]);
+  const revision = /Committed revision (\d+)\./.exec(output)?.[1];
+
+  if (!revision) {
+    throw new Error('Invalid SVN commit output.');
+  }
+
+  return revision;
 }
 
 async function main(): Promise<void> {
@@ -346,8 +364,9 @@ async function main(): Promise<void> {
     const message = getInput('message', true, false);
     const options = getSvnOptions();
 
-    await commit(options, workspace, message);
-    await getOutputs(options, workspace);
+    const revision = await commit(options, workspace, message);
+
+    await getOutputs(options, workspace, revision);
   }
 }
 
