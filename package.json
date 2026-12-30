@@ -12,11 +12,10 @@
   "type": "module",
   "scripts": {
     "lint": "tsc --noEmit",
-    "prebuild": "rimraf dist",
+    "postbuild": "pnpm format",
     "format": "oxfmt --no-ignore=vcs",
-    "format:check": "oxfmt --check --no-ignore=vcs",
-    "build:bundle": "rolldown -c tools/rolldown.config.ts",
-    "build": "pnpm lint && pnpm build:bundle"
+    "prebuild": "rimraf dist && pnpm lint",
+    "build": "rolldown -c tools/rolldown.config.ts"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

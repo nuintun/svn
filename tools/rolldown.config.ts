@@ -2,15 +2,15 @@
  * @module rolldown.config
  */
 
-import { isBuiltin } from 'node:module';
 import { defineConfig } from 'rolldown';
+import { isBuiltin } from 'node:module';
 
 export default defineConfig({
-  input: 'src/index.ts',
   platform: 'node',
+  input: 'src/index.ts',
   output: {
-    file: 'dist/index.js',
-    format: 'es'
+    format: 'esm',
+    file: 'dist/index.js'
   },
   external: isBuiltin
 });
