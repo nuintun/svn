@@ -297,7 +297,8 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
   }
 
   if (workspaceInfo) {
-    const workingCopyRoot = getXmlString(workspaceInfo['wc-info']?.['wcroot-abspath']);
+    const workingCopy = workspaceInfo['wc-info'];
+    const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
 
     if (!workingCopy || !workingCopyRoot || resolve(workingCopyRoot) !== workspace) {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
