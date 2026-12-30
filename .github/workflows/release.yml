@@ -70,7 +70,7 @@ jobs:
           fi
 
           git tag -a "$VERSION" -m "$VERSION"
-          git push origin HEAD:refs/heads/main "refs/tags/$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
