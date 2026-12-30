@@ -36,17 +36,17 @@ The action automatically schedules missing files for deletion and adds new files
 
 ## Inputs
 
-| Name | Required | Description |
-| --- | --- | --- |
-| `command` | Yes | `checkout` or `commit`. |
-| `repository` | Checkout | SVN repository URL. |
-| `workspace` | Yes | Local SVN working copy path. |
-| `username` | Yes | SVN username. |
-| `password` | Yes | SVN password. Passed to the SVN client through standard input. |
-| `message` | Commit | Commit message. |
-| `revision` | No | Revision to check out or update to. |
-| `trustServerCertificate` | No | Comma-separated certificate failures to trust: `unknown-ca`, `cn-mismatch`, `expired`, `not-yet-valid`, or `other`. No certificate failures are trusted by default. |
-| `language` | No | Log language: `auto`, `en`, or `zh-CN`. Defaults to `auto`. |
+| Name                     | Required | Description                                                                                                                                                         |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`                | Yes      | `checkout` or `commit`.                                                                                                                                             |
+| `repository`             | Checkout | SVN repository URL.                                                                                                                                                 |
+| `workspace`              | Yes      | Local SVN working copy path.                                                                                                                                        |
+| `username`               | Yes      | SVN username.                                                                                                                                                       |
+| `password`               | Yes      | SVN password. Passed to the SVN client through standard input.                                                                                                      |
+| `message`                | Commit   | Commit message.                                                                                                                                                     |
+| `revision`               | No       | Revision to check out or update to.                                                                                                                                 |
+| `trustServerCertificate` | No       | Comma-separated certificate failures to trust: `unknown-ca`, `cn-mismatch`, `expired`, `not-yet-valid`, or `other`. No certificate failures are trusted by default. |
+| `language`               | No       | Log language: `auto`, `en`, or `zh-CN`. Defaults to `auto`.                                                                                                         |
 
 ## Requirements
 

@@ -157,3 +157,4 @@ vite.config.ts.timestamp-*
 
 # Build output
 /.build/
+/dist/

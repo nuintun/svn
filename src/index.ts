@@ -2,11 +2,11 @@
  * @module index
  */
 
-import { spawn } from 'node:child_process';
-import { mkdir, readdir, stat } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { XMLParser } from 'fast-xml-parser';
 import * as core from '@actions/core';
+import { spawn } from 'node:child_process';
+import { XMLParser } from 'fast-xml-parser';
+import { dirname, resolve } from 'node:path';
+import { mkdir, readdir, stat } from 'node:fs/promises';
 
 type Locale = {
   checkout: string;
@@ -129,11 +129,7 @@ function getLanguage(): string {
   const language = core.getInput('language') || 'auto';
 
   if (language === 'auto') {
-    const systemLanguage =
-      process.env.LC_ALL ||
-      process.env.LC_MESSAGES ||
-      process.env.LANG ||
-      'en';
+    const systemLanguage = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || 'en';
 
     return /^zh(?:[-_]|$)/i.test(systemLanguage) ? 'zh-CN' : 'en';
   }
@@ -232,9 +228,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
         return;
       }
 
-      const message = quiet && stderr.trim()
-        ? stderr.trim()
-        : translate('commandFailed', { code: `${code}` });
+      const message = quiet && stderr.trim() ? stderr.trim() : translate('commandFailed', { code: `${code}` });
 
       rejectPromise(new SvnError(message, code));
     });
@@ -255,9 +249,7 @@ function getSvnOptions(): SvnOptions {
       '--username',
       username,
       '--password-from-stdin',
-      ...(certificateFailures
-        ? [`--trust-server-cert-failures=${certificateFailures}`]
-        : [])
+      ...(certificateFailures ? [`--trust-server-cert-failures=${certificateFailures}`] : [])
     ],
     password
   };
@@ -311,11 +303,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
     core.info(translate('update', { workspace }));
 
-    await runSvn(options, [
-      'update',
-      ...(revision ? ['--revision', revision] : []),
-      workspace
-    ]);
+    await runSvn(options, ['update', ...(revision ? ['--revision', revision] : []), workspace]);
 
     return;
   }
@@ -336,12 +324,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
   core.info(translate('checkout', { repository }));
 
-  await runSvn(options, [
-    'checkout',
-    ...(revision ? ['--revision', revision] : []),
-    repository,
-    workspace
-  ]);
+  await runSvn(options, ['checkout', ...(revision ? ['--revision', revision] : []), repository, workspace]);
 }
 
 async function removeMissingFiles(options: SvnOptions, workspace: string): Promise<void> {
