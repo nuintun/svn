@@ -22,7 +22,7 @@ type Locale = {
 };
 
 type SvnOptions = {
-  args: string[];
+  globalArgs: string[];
   password: string;
 };
 
@@ -151,8 +151,7 @@ const getLanguage = (): string => {
 };
 
 const getInput = (name: string, required = false, trimWhitespace = true): string => {
-  const value = core.getInput(name, { required: false, trimWhitespace });
-  const input = trimWhitespace ? value.trim() : value;
+  const input = core.getInput(name, { required: false, trimWhitespace });
 
   if (required && !input.trim()) {
     throw new Error(translate('missingInput', { name }));
@@ -163,7 +162,7 @@ const getInput = (name: string, required = false, trimWhitespace = true): string
 
 const runSvn = (options: SvnOptions, args: string[], quiet = false): Promise<string> =>
   new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn('svn', [...options.args, ...args], {
+    const child = spawn('svn', [...options.globalArgs, ...args], {
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
@@ -248,7 +247,7 @@ const getSvnOptions = (): SvnOptions => {
   core.setSecret(password);
 
   return {
-    args: [
+    globalArgs: [
       '--no-auth-cache',
       '--non-interactive',
       '--username',
@@ -262,12 +261,17 @@ const getSvnOptions = (): SvnOptions => {
   };
 };
 
-const getRepositoryRoot = async (options: SvnOptions, target: string): Promise<string> => {
-  const entry = await getInfo(options, target);
+const getRepositoryInfo = async (options: SvnOptions, pathOrUrl: string): Promise<{ url: string; uuid: string }> => {
+  const entry = await getInfo(options, pathOrUrl);
   const repository = getXmlObject(entry.repository);
-  const root = getXmlString(repository?.root);
+  const url = getXmlString(entry.url).replace(/\/+$/, '');
+  const uuid = getXmlString(repository?.uuid);
 
-  return root.replace(/\/+$/, '');
+  if (!url || !uuid) {
+    throw new Error('Invalid SVN repository info XML.');
+  }
+
+  return { url, uuid };
 };
 
 const getOutputs = async (options: SvnOptions, target: string): Promise<void> => {
@@ -283,24 +287,23 @@ const getOutputs = async (options: SvnOptions, target: string): Promise<void> =>
 };
 
 const checkout = async (options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> => {
-  let workingCopy = false;
+  let workspaceInfo: XmlObject | undefined;
 
   try {
-    const entry = await getInfo(options, workspace);
-    workingCopy = getXmlObject(entry['wc-info']) != null;
+    workspaceInfo = await getInfo(options, workspace);
   } catch (error) {
-    if (!(error instanceof SvnError) || error.code == null) {
+    if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
       throw error;
     }
   }
 
-  if (workingCopy) {
-    const [workingCopyRoot, repositoryRoot] = await Promise.all([
-      getRepositoryRoot(options, workspace),
-      getRepositoryRoot(options, repository)
+  if (workspaceInfo && getXmlObject(workspaceInfo['wc-info'])) {
+    const [workingCopy, targetRepository] = await Promise.all([
+      getRepositoryInfo(options, workspace),
+      getRepositoryInfo(options, repository)
     ]);
 
-    if (workingCopyRoot !== repositoryRoot) {
+    if (workingCopy.uuid !== targetRepository.uuid || workingCopy.url !== targetRepository.url) {
       throw new Error(translate('repositoryMismatch', { workspace }));
     }
 
