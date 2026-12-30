@@ -15,15 +15,15 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6.1.1
         with:
           version: 12.21.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
 
@@ -42,7 +42,7 @@ jobs:
           zip -qr "$GITHUB_WORKSPACE/svn-action-${GITHUB_REF_NAME}.zip" action.yml dist/index.js
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.1.1
         with:
           generate_release_notes: true
           files: svn-action-${{ github.ref_name }}.zip
