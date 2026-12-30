@@ -179,11 +179,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
       }
     });
 
-    if (options.password) {
-      child.stdin.end(`${options.password}\\n`);
-    } else {
-      child.stdin.end();
-    }
+    child.stdin.end(`${options.password}\n`);
 
     child.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') {
