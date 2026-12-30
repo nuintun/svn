@@ -64,7 +64,7 @@ const locales: Record<string, Locale> = {
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
-  attributeNamePrefix: '@_',
+  attributeNamePrefix: '@',
   parseTagValue: false,
   trimValues: false
 });
