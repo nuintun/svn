@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Build and release
@@ -37,7 +41,9 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+          remote_tag=$(git ls-remote --tags origin "refs/tags/$VERSION")
+
+          if [[ -n "$remote_tag" ]]; then
             echo "::error::Tag $VERSION already exists."
             exit 1
           fi
