@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "rootDir": ".",
+    "pretty": true,
+    "strict": true,
+    "newLine": "lf",
+    "module": "esnext",
+    "target": "esnext",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "esModuleInterop": true,
+    "noImplicitOverride": true,
+    "noUnusedParameters": true,
+    "moduleResolution": "bundler",
+    "types": [
+      "node"
+    ]
+  },
+  "exclude": [
+    "node_modules"
+  ]
+}

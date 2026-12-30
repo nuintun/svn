@@ -1,0 +1,43 @@
+name: SVN
+description: An Action for SVN checkout, automatic updates, and commits.
+author: nuintun
+
+inputs:
+  command:
+    description: SVN operation (checkout or commit)
+    required: true
+  repository:
+    description: SVN repository URL (required for checkout)
+    required: false
+  workspace:
+    description: Local SVN working copy path
+    required: true
+  username:
+    description: SVN username
+    required: true
+  password:
+    description: SVN password
+    required: true
+  message:
+    description: Commit message (required for commit)
+    required: false
+  revision:
+    description: SVN revision (checkout or update only)
+    required: false
+  trustServerCertificate:
+    description: SVN server certificate failures to trust
+    required: false
+  language:
+    description: Action language (auto, en, or zh-CN)
+    required: false
+    default: auto
+
+outputs:
+  revision:
+    description: SVN revision
+  message:
+    description: SVN commit log message
+
+runs:
+  using: node24
+  main: dist/index.js
