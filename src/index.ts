@@ -158,14 +158,14 @@ function getInput(name: string, required = false, trimWhitespace = true): string
 }
 
 function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Promise<string> {
-  return new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-
+  return new Promise((resolve, reject) => {
     let stdout = '';
     let stderr = '';
     let settled = false;
+
+    const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
 
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
@@ -192,7 +192,8 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
       }
 
       settled = true;
-      rejectPromise(error);
+
+      reject(error);
     });
 
     if (options.password) {
@@ -209,28 +210,29 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
       settled = true;
 
       if (error.code === 'ENOENT') {
-        rejectPromise(new Error(translate('svnNotFound')));
-        return;
+        reject(new Error(translate('svnNotFound')));
+      } else {
+        reject(error);
       }
-
-      rejectPromise(error);
     });
 
     child.once('close', code => {
-      if (settled) {
-        return;
+      if (!settled) {
+        settled = true;
+
+        if (code === 0) {
+          resolve(stdout);
+        } else {
+          const message =
+            quiet && stderr.trim()
+              ? stderr.trim()
+              : translate('commandFailed', {
+                  code: `${code}`
+                });
+
+          reject(new SvnError(message, code));
+        }
       }
-
-      settled = true;
-
-      if (code === 0) {
-        resolvePromise(stdout);
-        return;
-      }
-
-      const message = quiet && stderr.trim() ? stderr.trim() : translate('commandFailed', { code: `${code}` });
-
-      rejectPromise(new SvnError(message, code));
     });
   });
 }
@@ -304,27 +306,25 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     core.info(translate('update', { workspace }));
 
     await runSvn(options, ['update', ...(revision ? ['--revision', revision] : []), workspace]);
+  } else {
+    try {
+      const workspaceStats = await stat(workspace);
 
-    return;
-  }
-
-  try {
-    const workspaceStats = await stat(workspace);
-
-    if (!workspaceStats.isDirectory() || (await readdir(workspace)).length > 0) {
-      throw new Error(translate('emptyTarget', { workspace }));
+      if (!workspaceStats.isDirectory() || (await readdir(workspace)).length > 0) {
+        throw new Error(translate('emptyTarget', { workspace }));
+      }
+    } catch (error) {
+      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+        throw error;
+      }
     }
-  } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
-      throw error;
-    }
+
+    await mkdir(dirname(workspace), { recursive: true });
+
+    core.info(translate('checkout', { repository }));
+
+    await runSvn(options, ['checkout', ...(revision ? ['--revision', revision] : []), repository, workspace]);
   }
-
-  await mkdir(dirname(workspace), { recursive: true });
-
-  core.info(translate('checkout', { repository }));
-
-  await runSvn(options, ['checkout', ...(revision ? ['--revision', revision] : []), repository, workspace]);
 }
 
 async function removeMissingFiles(options: SvnOptions, workspace: string): Promise<void> {
@@ -373,14 +373,13 @@ async function main(): Promise<void> {
 
     await checkout(options, repository, workspace, revision);
     await getOutputs(options, workspace);
-    return;
+  } else {
+    const message = getInput('message', true, false);
+    const options = getSvnOptions();
+
+    await commit(options, workspace, message);
+    await getOutputs(options, workspace);
   }
-
-  const message = getInput('message', true, false);
-  const options = getSvnOptions();
-
-  await commit(options, workspace, message);
-  await getOutputs(options, workspace);
 }
 
 main().catch((error: unknown) => {
