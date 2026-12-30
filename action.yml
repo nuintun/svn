@@ -28,9 +28,9 @@ inputs:
     description: SVN server certificate failures to trust
     required: false
   language:
-    description: Action language (auto, en, or zh-CN)
+    description: Action language (en or zh-CN)
     required: false
-    default: auto
+    default: zh-CN
 
 outputs:
   revision:
