@@ -63,18 +63,41 @@ const xmlParser = new XMLParser({
   trimValues: false
 });
 
-type XmlObject = Record<string, unknown>;
+type XmlObject<T extends object = Record<string, unknown>> = T;
+
+type InfoEntry = XmlObject<{
+  url?: string;
+  repository?: {
+    uuid?: string;
+  };
+  'wc-info'?: {
+    'wcroot-abspath'?: string;
+  };
+}>;
+
+type InfoDocument = XmlObject<{
+  entry?: InfoEntry;
+}>;
+
+type LogEntry = XmlObject<{
+  '@revision'?: string;
+  msg?: string;
+}>;
+
+type LogDocument = XmlObject<{
+  logentry?: LogEntry | LogEntry[];
+}>;
 
 function isXmlObject(value: unknown): value is XmlObject {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function getXmlObject(value: unknown): XmlObject | undefined {
+function getXmlObject<T extends object = Record<string, unknown>>(value: unknown): XmlObject<T> | undefined {
   if (Array.isArray(value)) {
-    return isXmlObject(value[0]) ? value[0] : undefined;
+    return isXmlObject(value[0]) ? (value[0] as XmlObject<T>) : undefined;
   }
 
-  return isXmlObject(value) ? value : undefined;
+  return isXmlObject(value) ? (value as XmlObject<T>) : undefined;
 }
 
 function getXmlObjects(value: unknown): XmlObject[] {
@@ -97,10 +120,10 @@ function parseXml(xml: string): XmlObject {
   return result;
 }
 
-async function getInfo(options: SvnOptions, pathOrUrl: string): Promise<XmlObject> {
+async function getInfo(options: SvnOptions, pathOrUrl: string): Promise<InfoEntry> {
   const xml = await runSvn(options, ['info', '--xml', '--', pathOrUrl], true);
-  const info = getXmlObject(parseXml(xml).info);
-  const entry = getXmlObject(info?.entry);
+  const info = getXmlObject<InfoDocument>(parseXml(xml).info);
+  const entry = getXmlObject<InfoEntry>(info?.entry);
 
   if (!entry) {
     throw new Error('Invalid SVN info XML.');
@@ -227,10 +250,9 @@ function getSvnOptions(): SvnOptions {
   };
 }
 
-function getRepositoryInfo(entry: XmlObject): { url: string; uuid: string } {
-  const repository = getXmlObject(entry.repository);
+function getRepositoryInfo(entry: InfoEntry): { url: string; uuid: string } {
   const url = getXmlString(entry.url).replace(/\/+$/, '');
-  const uuid = getXmlString(repository?.uuid);
+  const uuid = getXmlString(entry.repository?.uuid);
 
   if (!url || !uuid) {
     throw new Error('Invalid SVN repository info XML.');
@@ -241,9 +263,9 @@ function getRepositoryInfo(entry: XmlObject): { url: string; uuid: string } {
 
 async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
   const log = await runSvn(options, ['log', '--xml', '--limit', '1', '--', workspace], true);
-  const logEntries = getXmlObject(parseXml(log).log);
-  const logEntry = getXmlObject(logEntries?.logentry);
-  const revision = getXmlString(logEntry?.['@revision']);
+  const logEntries = getXmlObject<LogDocument>(parseXml(log).log);
+  const logEntry = getXmlObject<LogEntry>(logEntries?.logentry);
+  const revision = logEntry?.['@revision'] ?? '';
 
   if (!logEntry || !revision || typeof logEntry.msg !== 'string') {
     throw new Error('Invalid SVN log XML.');
@@ -264,7 +286,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     }
   }
 
-  let workspaceInfo: XmlObject | undefined;
+  let workspaceInfo: InfoEntry | undefined;
 
   if (workspaceStats) {
     if (!workspaceStats.isDirectory()) {
@@ -275,8 +297,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
   }
 
   if (workspaceInfo) {
-    const workingCopy = getXmlObject(workspaceInfo['wc-info']);
-    const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
+    const workingCopyRoot = getXmlString(workspaceInfo['wc-info']?.['wcroot-abspath']);
 
     if (!workingCopy || !workingCopyRoot || resolve(workingCopyRoot) !== workspace) {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
