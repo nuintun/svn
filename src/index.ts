@@ -239,7 +239,7 @@ const runSvn = (options: SvnOptions, commandArgs: string[], quiet = false): Prom
     });
   });
 
-const getSvnOptions = (): SvnOptions => {
+function getSvnOptions(): SvnOptions {
   const username = getInput('username', true);
   const password = getInput('password', true, false);
   const certificateFailures = getInput('trustServerCertificate');
@@ -259,7 +259,7 @@ const getSvnOptions = (): SvnOptions => {
     ],
     password
   };
-};
+}
 
 const getRepositoryInfo = async (options: SvnOptions, pathOrUrl: string): Promise<{ url: string; uuid: string }> => {
   const entry = await getInfo(options, pathOrUrl);
