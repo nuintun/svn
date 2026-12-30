@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "lint": "tsc --noEmit",
-    "prebuild": "rimraf .build dist",
+    "prebuild": "rimraf dist",
     "format": "oxfmt --no-ignore=vcs",
     "format:check": "oxfmt --check --no-ignore=vcs",
     "build:bundle": "rolldown -c tools/rolldown.config.ts",
