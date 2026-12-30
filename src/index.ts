@@ -71,28 +71,29 @@ const xmlParser = new XMLParser({
 
 type XmlObject = Record<string, unknown>;
 
-const isXmlObject = (value: unknown): value is XmlObject =>
-  value != null && typeof value === 'object' && !Array.isArray(value);
+function isXmlObject(value: unknown): value is XmlObject {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
 
-const getXmlObject = (value: unknown): XmlObject | undefined => {
+function getXmlObject(value: unknown): XmlObject | undefined {
   if (Array.isArray(value)) {
     return isXmlObject(value[0]) ? value[0] : undefined;
   }
 
   return isXmlObject(value) ? value : undefined;
-};
+}
 
-const getXmlObjects = (value: unknown): XmlObject[] => {
+function getXmlObjects(value: unknown): XmlObject[] {
   const values = Array.isArray(value) ? value : [value];
 
   return values.filter(isXmlObject);
-};
+}
 
-const getXmlString = (value: unknown): string => {
+function getXmlString(value: unknown): string {
   return typeof value === 'string' ? value : '';
-};
+}
 
-const parseXml = (xml: string): XmlObject => {
+function parseXml(xml: string): XmlObject {
   const result: unknown = xmlParser.parse(xml);
 
   if (!isXmlObject(result)) {
@@ -100,9 +101,9 @@ const parseXml = (xml: string): XmlObject => {
   }
 
   return result;
-};
+}
 
-const getInfo = async (options: SvnOptions, pathOrUrl: string): Promise<XmlObject> => {
+async function getInfo(options: SvnOptions, pathOrUrl: string): Promise<XmlObject> {
   const xml = await runSvn(options, ['info', '--xml', '--', pathOrUrl], true);
   const info = getXmlObject(parseXml(xml).info);
   const entry = getXmlObject(info?.entry);
@@ -112,19 +113,19 @@ const getInfo = async (options: SvnOptions, pathOrUrl: string): Promise<XmlObjec
   }
 
   return entry;
-};
+}
 
 let locale = locales.en;
 
-const translate = (key: keyof Locale, values: Record<string, string> = {}): string => {
+function translate(key: keyof Locale, values: Record<string, string> = {
   const message = locale[key];
 
   return message.replace(/\{(\w+)\}/g, (_, name: string) => {
     return values[name] ?? `{${name}}`;
   });
-};
+}
 
-const getLanguage = (): string => {
+function getLanguage(): string {
   const language = core.getInput('language') || 'auto';
 
   if (language === 'auto') {
@@ -148,9 +149,9 @@ const getLanguage = (): string => {
   core.warning(locales.en.invalidLanguage.replace('{language}', language));
 
   return 'en';
-};
+}
 
-const getInput = (name: string, required = false, trimWhitespace = true): string => {
+function getInput(name: string, required = false, trimWhitespace = true): string {
   const input = core.getInput(name, { required: false, trimWhitespace });
 
   if (required && !input.trim()) {
@@ -158,10 +159,10 @@ const getInput = (name: string, required = false, trimWhitespace = true): string
   }
 
   return input;
-};
+}
 
-const runSvn = (options: SvnOptions, commandArgs: string[], quiet = false): Promise<string> =>
-  new Promise((resolvePromise, rejectPromise) => {
+function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Promise<string> {
+  return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
       stdio: ['pipe', 'pipe', 'pipe']
     });
@@ -238,6 +239,7 @@ const runSvn = (options: SvnOptions, commandArgs: string[], quiet = false): Prom
       rejectPromise(new SvnError(message, code));
     });
   });
+}
 
 function getSvnOptions(): SvnOptions {
   const username = getInput('username', true);
@@ -261,7 +263,7 @@ function getSvnOptions(): SvnOptions {
   };
 }
 
-const getRepositoryInfo = async (options: SvnOptions, pathOrUrl: string): Promise<{ url: string; uuid: string }> => {
+async function getRepositoryInfo(options: SvnOptions, pathOrUrl: string): Promise<{ url: string; uuid: string }> {
   const entry = await getInfo(options, pathOrUrl);
   const repository = getXmlObject(entry.repository);
   const url = getXmlString(entry.url).replace(/\/+$/, '');
@@ -272,9 +274,9 @@ const getRepositoryInfo = async (options: SvnOptions, pathOrUrl: string): Promis
   }
 
   return { url, uuid };
-};
+}
 
-const getOutputs = async (options: SvnOptions, workspace: string): Promise<void> => {
+async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
   const entry = await getInfo(options, workspace);
   const revision = getXmlString(entry['@_revision']);
   const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', workspace], true);
@@ -284,9 +286,9 @@ const getOutputs = async (options: SvnOptions, workspace: string): Promise<void>
 
   core.setOutput('revision', revision);
   core.setOutput('message', message);
-};
+}
 
-const checkout = async (options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> => {
+async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
   let workspaceInfo: XmlObject | undefined;
 
   try {
@@ -340,9 +342,9 @@ const checkout = async (options: SvnOptions, repository: string, workspace: stri
     repository,
     workspace
   ]);
-};
+}
 
-const removeMissingFiles = async (options: SvnOptions, workspace: string): Promise<void> => {
+async function removeMissingFiles(options: SvnOptions, workspace: string): Promise<void> {
   const status = await runSvn(options, ['status', '--quiet', '--xml', '--', workspace], true);
   const statusXml = getXmlObject(parseXml(status).status);
   const targets = getXmlObjects(statusXml?.target);
@@ -360,17 +362,17 @@ const removeMissingFiles = async (options: SvnOptions, workspace: string): Promi
       await runSvn(options, ['delete', '--force', '--', resolve(path)]);
     }
   }
-};
+}
 
-const commit = async (options: SvnOptions, workspace: string, message: string): Promise<void> => {
+async function commit(options: SvnOptions, workspace: string, message: string): Promise<void> {
   core.info(translate('commit', { workspace }));
 
   await removeMissingFiles(options, workspace);
   await runSvn(options, ['add', '--force', workspace]);
   await runSvn(options, ['commit', '--message', message, workspace]);
-};
+}
 
-const main = async (): Promise<void> => {
+async function main(): Promise<void> {
   locale = locales[getLanguage()];
 
   const command = getInput('command', true);
@@ -396,7 +398,7 @@ const main = async (): Promise<void> => {
 
   await commit(options, workspace, message);
   await getOutputs(options, workspace);
-};
+}
 
 main().catch((error: unknown) => {
   core.setFailed(error instanceof Error ? error.message : `${error}`);
