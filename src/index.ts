@@ -279,7 +279,13 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
             parent = nextParent;
           } else if (parentError instanceof SvnError && /\\bE155007:/.test(parentError.message)) {
-            break;
+            const nextParent = dirname(parent);
+
+            if (nextParent === parent) {
+              break;
+            }
+
+            parent = nextParent;
           } else {
             throw parentError;
           }
