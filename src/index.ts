@@ -22,8 +22,8 @@ type Locale = {
 };
 
 type SvnOptions = {
-  globalArgs: string[];
   password: string;
+  globalArgs: string[];
 };
 
 class SvnError extends Error {
