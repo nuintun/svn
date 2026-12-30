@@ -1,20 +1,81 @@
 name: Release
+run-name: Release ${{ inputs.version }}
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Publish release
+    name: Build and release
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid version: $VERSION. Expected vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag $VERSION already exists."
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build action
+        run: pnpm build
+
+      - name: Commit dist and create tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add dist/
+
+          if ! git diff --cached --quiet; then
+            git commit -m "build: release $VERSION"
+          fi
+
+          git tag -a "$VERSION" -m "$VERSION"
+          git push origin HEAD:refs/heads/main "refs/tags/$VERSION"
+
       - name: Publish release
         uses: softprops/action-gh-release@v3.1.1
         with:
+          tag_name: ${{ inputs.version }}
           generate_release_notes: true
