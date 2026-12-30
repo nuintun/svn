@@ -14,7 +14,6 @@ type Locale = {
   commit: string;
   invalidCommand: string;
   missingInput: string;
-  invalidLanguage: string;
   svnNotFound: string;
   commandFailed: string;
   emptyTarget: string;
@@ -42,7 +41,6 @@ const locales: Record<string, Locale> = {
     commit: 'Committing SVN working copy: {workspace}',
     invalidCommand: 'Unsupported SVN command: {command}',
     missingInput: 'Input required: {name}',
-    invalidLanguage: 'Unsupported language: {language}. Falling back to English.',
     svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
     commandFailed: 'SVN command failed with exit code {code}.',
     emptyTarget: 'The target path is not an SVN working copy and is not empty: {workspace}',
@@ -54,7 +52,6 @@ const locales: Record<string, Locale> = {
     commit: '正在提交 SVN 工作副本：{workspace}',
     invalidCommand: '不支持的 SVN 命令：{command}',
     missingInput: '缺少必填参数：{name}',
-    invalidLanguage: '不支持语言：{language}，将使用简体中文。',
     svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     emptyTarget: '目标路径不是 SVN 工作副本，且目录非空：{workspace}',
@@ -126,7 +123,7 @@ function translate(key: keyof Locale, values: Record<string, string> = {}): stri
 }
 
 function getLanguage(): string {
-  const language = getInput('language') || 'zh-CN';
+  const language = getInput('language') || 'en';
 
   if (/^zh(?:-cn)?$/i.test(language)) {
     return 'zh-CN';
@@ -136,9 +133,9 @@ function getLanguage(): string {
     return 'en';
   }
 
-  core.warning(locales['zh-CN'].invalidLanguage.replace('{language}', language));
+  core.warning(`Unsupported language "${language}", falling back to en.`);
 
-  return 'zh-CN';
+  return 'en';
 }
 
 function getInput(name: string, required = false, trimWhitespace = true): string {
