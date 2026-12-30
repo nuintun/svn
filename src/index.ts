@@ -256,47 +256,29 @@ async function getOutputs(options: SvnOptions, workspace: string, revision?: str
 }
 
 async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
-  let workspaceInfo: XmlObject | undefined;
+  let workspaceStats;
 
   try {
-    workspaceInfo = await getInfo(options, workspace);
+    workspaceStats = await stat(workspace);
   } catch (error) {
-    if (error instanceof SvnError && /\\bE155010:/.test(error.message)) {
-      let parent = dirname(workspace);
-      let parentInfo: XmlObject | undefined;
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
 
-      while (!parentInfo) {
-        try {
-          await stat(parent);
-          parentInfo = await getInfo(options, parent);
-        } catch (parentError) {
-          if (parentError instanceof Error && 'code' in parentError && parentError.code === 'ENOENT') {
-            const nextParent = dirname(parent);
+  let workspaceInfo: XmlObject | undefined;
 
-            if (nextParent === parent) {
-              throw error;
-            }
+  if (workspaceStats) {
+    if (!workspaceStats.isDirectory()) {
+      throw new Error(translate('emptyTarget', { workspace }));
+    }
 
-            parent = nextParent;
-          } else if (parentError instanceof SvnError && /\\bE155007:/.test(parentError.message)) {
-            const nextParent = dirname(parent);
-
-            if (nextParent === parent) {
-              break;
-            }
-
-            parent = nextParent;
-          } else {
-            throw parentError;
-          }
-        }
-      }
-
-      if (parentInfo && getXmlObject(parentInfo['wc-info'])) {
+    try {
+      workspaceInfo = await getInfo(options, workspace);
+    } catch (error) {
+      if (!(error instanceof SvnError) || !/\\bE155007:/.test(error.message)) {
         throw error;
       }
-    } else if (!(error instanceof SvnError) || !/\\bE155007:/.test(error.message)) {
-      throw error;
     }
   }
 
@@ -314,16 +296,8 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
     await runSvn(options, ['update', ...(revision ? ['--revision', revision] : []), workspace]);
   } else {
-    try {
-      const workspaceStats = await stat(workspace);
-
-      if (!workspaceStats.isDirectory() || (await readdir(workspace)).length > 0) {
-        throw new Error(translate('emptyTarget', { workspace }));
-      }
-    } catch (error) {
-      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
-        throw error;
-      }
+    if (workspaceStats && (await readdir(workspace)).length > 0) {
+      throw new Error(translate('emptyTarget', { workspace }));
     }
 
     await mkdir(dirname(workspace), { recursive: true });
