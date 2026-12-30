@@ -46,7 +46,7 @@ const locales: Record<string, Locale> = {
     svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
     commandFailed: 'SVN command failed with exit code {code}.',
     emptyTarget: 'The target path is not an SVN working copy and is not empty: {workspace}',
-    repositoryMismatch: 'The target working copy belongs to a different SVN repository: {workspace}'
+    repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
   },
   'zh-CN': {
     checkout: '正在检出 SVN 仓库：{repository}',
@@ -58,7 +58,7 @@ const locales: Record<string, Locale> = {
     svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     emptyTarget: '目标路径不是 SVN 工作副本，且目录非空：{workspace}',
-    repositoryMismatch: '目标工作副本属于不同的 SVN 仓库：{workspace}'
+    repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
   }
 };
 
@@ -102,8 +102,8 @@ const parseXml = (xml: string): XmlObject => {
   return result;
 };
 
-const getInfo = async (options: SvnOptions, target: string): Promise<XmlObject> => {
-  const xml = await runSvn(options, ['info', '--xml', '--', target], true);
+const getInfo = async (options: SvnOptions, pathOrUrl: string): Promise<XmlObject> => {
+  const xml = await runSvn(options, ['info', '--xml', '--', pathOrUrl], true);
   const info = getXmlObject(parseXml(xml).info);
   const entry = getXmlObject(info?.entry);
 
@@ -160,9 +160,9 @@ const getInput = (name: string, required = false, trimWhitespace = true): string
   return input;
 };
 
-const runSvn = (options: SvnOptions, args: string[], quiet = false): Promise<string> =>
+const runSvn = (options: SvnOptions, commandArgs: string[], quiet = false): Promise<string> =>
   new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn('svn', [...options.globalArgs, ...args], {
+    const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
@@ -298,12 +298,12 @@ const checkout = async (options: SvnOptions, repository: string, workspace: stri
   }
 
   if (workspaceInfo && getXmlObject(workspaceInfo['wc-info'])) {
-    const [workingCopy, targetRepository] = await Promise.all([
+    const [workspaceRepository, repositoryInfo] = await Promise.all([
       getRepositoryInfo(options, workspace),
       getRepositoryInfo(options, repository)
     ]);
 
-    if (workingCopy.uuid !== targetRepository.uuid || workingCopy.url !== targetRepository.url) {
+    if (workspaceRepository.uuid !== repositoryInfo.uuid || workspaceRepository.url !== repositoryInfo.url) {
       throw new Error(translate('repositoryMismatch', { workspace }));
     }
 
