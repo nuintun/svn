@@ -274,10 +274,10 @@ const getRepositoryInfo = async (options: SvnOptions, pathOrUrl: string): Promis
   return { url, uuid };
 };
 
-const getOutputs = async (options: SvnOptions, target: string): Promise<void> => {
-  const entry = await getInfo(options, target);
+const getOutputs = async (options: SvnOptions, workspace: string): Promise<void> => {
+  const entry = await getInfo(options, workspace);
   const revision = getXmlString(entry['@_revision']);
-  const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', target], true);
+  const log = await runSvn(options, ['log', '--xml', '--revision', revision, '--limit', '1', '--', workspace], true);
   const logEntries = getXmlObject(parseXml(log).log);
   const logEntry = getXmlObject(logEntries?.logentry);
   const message = getXmlString(logEntry?.msg);
