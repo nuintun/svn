@@ -232,9 +232,8 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
         return;
       }
 
-      const errorMessage = stderr.trim();
-      const message = quiet && errorMessage
-        ? errorMessage
+      const message = quiet && stderr.trim()
+        ? stderr.trim()
         : translate('commandFailed', { code: `${code}` });
 
       rejectPromise(new SvnError(message, code));
@@ -290,8 +289,6 @@ async function getOutputs(options: SvnOptions, workspace: string): Promise<void>
 }
 
 async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
-  const revisionArgs = revision ? ['--revision', revision] : [];
-
   let workspaceInfo: XmlObject | undefined;
 
   try {
@@ -314,7 +311,11 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
     core.info(translate('update', { workspace }));
 
-    await runSvn(options, ['update', ...revisionArgs, workspace]);
+    await runSvn(options, [
+      'update',
+      ...(revision ? ['--revision', revision] : []),
+      workspace
+    ]);
 
     return;
   }
@@ -335,7 +336,12 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
   core.info(translate('checkout', { repository }));
 
-  await runSvn(options, ['checkout', ...revisionArgs, repository, workspace]);
+  await runSvn(options, [
+    'checkout',
+    ...(revision ? ['--revision', revision] : []),
+    repository,
+    workspace
+  ]);
 }
 
 async function removeMissingFiles(options: SvnOptions, workspace: string): Promise<void> {
