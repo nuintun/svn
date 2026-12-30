@@ -261,13 +261,35 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
   try {
     workspaceInfo = await getInfo(options, workspace);
   } catch (error) {
-    if (error instanceof SvnError && /\bE155010:/.test(error.message)) {
-      const parentInfo = await getInfo(options, dirname(workspace));
+    if (error instanceof SvnError && /\\bE155010:/.test(error.message)) {
+      let parent = dirname(workspace);
+      let parentInfo: XmlObject | undefined;
 
-      if (getXmlObject(parentInfo['wc-info'])) {
+      while (!parentInfo) {
+        try {
+          await stat(parent);
+          parentInfo = await getInfo(options, parent);
+        } catch (parentError) {
+          if (parentError instanceof Error && 'code' in parentError && parentError.code === 'ENOENT') {
+            const nextParent = dirname(parent);
+
+            if (nextParent === parent) {
+              throw error;
+            }
+
+            parent = nextParent;
+          } else if (parentError instanceof SvnError && /\\bE155007:/.test(parentError.message)) {
+            break;
+          } else {
+            throw parentError;
+          }
+        }
+      }
+
+      if (parentInfo && getXmlObject(parentInfo['wc-info'])) {
         throw error;
       }
-    } else if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
+    } else if (!(error instanceof SvnError) || !/\\bE155007:/.test(error.message)) {
       throw error;
     }
   }
@@ -326,20 +348,15 @@ async function removeMissingFiles(options: SvnOptions, workspace: string): Promi
   }
 }
 
-async function commit(options: SvnOptions, workspace: string, message: string): Promise<string> {
+async function commit(options: SvnOptions, workspace: string, message: string): Promise<string | undefined> {
   core.info(translate('commit', { workspace }));
 
   await removeMissingFiles(options, workspace);
   await runSvn(options, ['add', '--force', workspace]);
 
   const output = await runSvn(options, ['commit', '--message', message, workspace]);
-  const revision = /Committed revision (\d+)\./.exec(output)?.[1];
 
-  if (!revision) {
-    throw new Error('Invalid SVN commit output.');
-  }
-
-  return revision;
+  return /Committed revision (\\d+)\\./.exec(output)?.[1];
 }
 
 async function main(): Promise<void> {
