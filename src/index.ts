@@ -151,7 +151,6 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     let stderr = '';
 
     const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
-      env: { ...process.env, LC_ALL: 'C' },
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
@@ -273,13 +272,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
       throw new Error(translate('emptyTarget', { workspace }));
     }
 
-    try {
-      workspaceInfo = await getInfo(options, workspace);
-    } catch (error) {
-      if (!(error instanceof SvnError) || !/\bE155007:/.test(error.message)) {
-        throw error;
-      }
-    }
+    workspaceInfo = await getInfo(options, workspace).catch(() => undefined);
   }
 
   if (workspaceInfo && getXmlObject(workspaceInfo['wc-info'])) {
