@@ -16,8 +16,7 @@
     "format": "oxfmt --no-ignore=vcs",
     "format:check": "oxfmt --check --no-ignore=vcs",
     "build:bundle": "rolldown -c tools/rolldown.config.ts",
-    "build": "pnpm lint && pnpm build:compile && pnpm build:bundle",
-    "build:compile": "tsc --project tsconfig.build.json --outDir .build"
+    "build": "pnpm lint && pnpm build:bundle"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
