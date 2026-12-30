@@ -291,6 +291,7 @@ async function getOutputs(options: SvnOptions, workspace: string): Promise<void>
 
 async function checkout(options: SvnOptions, repository: string, workspace: string, revision: string): Promise<void> {
   const revisionArgs = revision ? ['--revision', revision] : [];
+
   let workspaceInfo: XmlObject | undefined;
 
   try {
