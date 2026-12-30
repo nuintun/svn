@@ -126,13 +126,7 @@ function translate(key: keyof Locale, values: Record<string, string> = {}): stri
 }
 
 function getLanguage(): string {
-  const language = core.getInput('language') || 'auto';
-
-  if (language === 'auto') {
-    const systemLanguage = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || 'en';
-
-    return /^zh(?:[-_]|$)/i.test(systemLanguage) ? 'zh-CN' : 'en';
-  }
+  const language = getInput('language') || 'zh-CN';
 
   if (/^zh(?:-cn)?$/i.test(language)) {
     return 'zh-CN';
@@ -142,9 +136,9 @@ function getLanguage(): string {
     return 'en';
   }
 
-  core.warning(locales.en.invalidLanguage.replace('{language}', language));
+  core.warning(locales['zh-CN'].invalidLanguage.replace('{language}', language));
 
-  return 'en';
+  return 'zh-CN';
 }
 
 function getInput(name: string, required = false, trimWhitespace = true): string {
