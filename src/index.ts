@@ -165,8 +165,8 @@ function getInput(name: string, required = false, trimWhitespace = true): string
 
 function runSvn(options: SvnOptions, commandArgs: string[], captureOutput = false): Promise<string> {
   return new Promise((resolve, reject) => {
-    let stdout = '';
     let stderr = '';
+    let stdout = '';
 
     const child = spawn('svn', [...options.globalArgs, ...commandArgs], {
       stdio: ['pipe', 'pipe', 'pipe']
@@ -246,8 +246,8 @@ function getSvnOptions(): SvnOptions {
 }
 
 function getRepositoryInfo(entry: InfoEntry): { url: string; uuid: string } {
-  const url = getXmlString(entry.url).replace(/\/+$/, '');
   const uuid = getXmlString(entry.repository?.uuid);
+  const url = getXmlString(entry.url).replace(/\/+$/, '');
 
   if (!url || !uuid) {
     throw new Error('Invalid SVN repository info XML.');
