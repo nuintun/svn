@@ -46,12 +46,7 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 ## Ordering
 
-Within the same logical group, apply these two sorting operations in order:
-
-1. Sort lines in ascending, case-sensitive lexicographical order.
-2. Then sort lines by ascending line length.
-
-The intended final order is ascending line length, with case-sensitive lexicographical order as the tie-breaker for lines of equal length.
+Within each logical group, sort declarations by ascending visual line length. Measure the complete declaration line from its first character—including leading indentation—to its last character. When two declaration lines have the same length, use case-sensitive lexicographical order as the tie-breaker.
 
 Apply this ordering to:
 
@@ -61,7 +56,7 @@ Apply this ordering to:
 - Properties within an object literal only when their order has no semantic significance.
 - `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
 
-Treat each complete declaration or property as one unit. Never sort the physical lines inside a multiline declaration, property, or expression. For a multiline unit that is safe to reorder, use its first line as the sorting line. Keep attached comments and JSDoc with their declaration.
+Treat each complete declaration or property as one unit. For a multiline declaration or property, use its own declaration line as the sorting line; do not include the lengths of its nested contents or closing delimiters. Keep the complete multiline unit intact when reordering it. Apply the same rule recursively to declarations within nested objects and type/interface properties, sorting each nested scope independently. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration. Keep attached comments and JSDoc with their declaration.
 
 Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Do not move declarations across existing `const` and `let` groups.
 
