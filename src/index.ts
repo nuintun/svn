@@ -25,12 +25,6 @@ type SvnOptions = {
   globalArgs: string[];
 };
 
-class SvnError extends Error {
-  constructor(message: string) {
-    super(message);
-  }
-}
-
 const locales: Record<string, Locale> = {
   en: {
     checkout: 'Checking out SVN repository: {repository}',
@@ -182,17 +176,17 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     child.stderr.setEncoding('utf8');
 
     child.stdout.on('data', (data: string) => {
-      stdout += data;
-
-      if (!quiet) {
+      if (quiet) {
+        stdout += data;
+      } else {
         process.stdout.write(data);
       }
     });
 
     child.stderr.on('data', (data: string) => {
-      stderr += data;
-
-      if (!quiet) {
+      if (quiet) {
+        stderr += data;
+      } else {
         process.stderr.write(data);
       }
     });
@@ -225,7 +219,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
                 code: `${code}`
               });
 
-        reject(new SvnError(message));
+        reject(new Error(message));
       }
     });
   });
