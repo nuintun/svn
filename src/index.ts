@@ -6,7 +6,7 @@ import * as core from '@actions/core';
 import { spawn } from 'node:child_process';
 import { XMLParser } from 'fast-xml-parser';
 import { dirname, resolve } from 'node:path';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readdir, stat } from 'node:fs/promises';
 
 type Locale = {
   commit: string;
@@ -17,6 +17,7 @@ type Locale = {
   commandFailed: string;
   invalidCommand: string;
   invalidWorkspace: string;
+  workspaceNotEmpty: string;
   repositoryMismatch: string;
 };
 
@@ -27,25 +28,27 @@ type SvnOptions = {
 
 const locales: Record<string, Locale> = {
   en: {
-    missingInput: 'Input required: {name}',
-    update: 'Updating SVN working copy: {workspace}',
     commit: 'Committing SVN working copy: {workspace}',
-    invalidCommand: 'Unsupported SVN command: {command}',
+    update: 'Updating SVN working copy: {workspace}',
     checkout: 'Checking out SVN repository: {repository}',
-    commandFailed: 'SVN command failed with exit code {code}.',
-    invalidWorkspace: 'The target path is not a directory: {workspace}',
     svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
+    missingInput: 'Input required: {name}',
+    commandFailed: 'SVN command failed with exit code {code}.',
+    invalidCommand: 'Unsupported SVN command: {command}',
+    invalidWorkspace: 'The target path is not a directory: {workspace}',
+    workspaceNotEmpty: 'The target directory is not empty: {workspace}',
     repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
   },
   'zh-CN': {
-    missingInput: '缺少必填参数：{name}',
     commit: '正在提交 SVN 工作副本：{workspace}',
     update: '正在更新 SVN 工作副本：{workspace}',
     checkout: '正在检出 SVN 仓库：{repository}',
+    svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
+    missingInput: '缺少必填参数：{name}',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     invalidCommand: '不支持的 SVN 命令：{command}',
     invalidWorkspace: '目标路径不是目录：{workspace}',
-    svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
+    workspaceNotEmpty: '目标目录不为空：{workspace}',
     repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
   }
 };
@@ -300,9 +303,13 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     }
 
     try {
-      workspaceInfo = await getInfo(options, workspace);
+      const svnStats = await stat(resolve(workspace, '.svn'));
+
+      if (svnStats.isDirectory()) {
+        workspaceInfo = await getInfo(options, workspace);
+      }
     } catch (error) {
-      if (!(error instanceof Error) || !error.message.includes('E155007')) {
+      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
         throw error;
       }
     }
@@ -331,6 +338,10 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
 
     await runSvn(options, ['update', ...(revision ? ['--revision', revision] : []), workspace]);
   } else {
+    if (workspaceStats && (await readdir(workspace)).length > 0) {
+      throw new Error(translate('workspaceNotEmpty', { workspace }));
+    }
+
     await mkdir(dirname(workspace), { recursive: true });
 
     core.info(translate('checkout', { repository }));
