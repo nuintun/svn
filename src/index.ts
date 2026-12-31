@@ -5,7 +5,7 @@
 import * as core from '@actions/core';
 import { spawn } from 'node:child_process';
 import { XMLParser } from 'fast-xml-parser';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { mkdir, stat } from 'node:fs/promises';
 
 type Locale = {
@@ -27,24 +27,24 @@ type SvnOptions = {
 
 const locales: Record<string, Locale> = {
   en: {
-    checkout: 'Checking out SVN repository: {repository}',
-    update: 'Updating SVN working copy: {workspace}',
     commit: 'Committing SVN working copy: {workspace}',
-    invalidCommand: 'Unsupported SVN command: {command}',
-    missingInput: 'Input required: {name}',
+    update: 'Updating SVN working copy: {workspace}',
+    checkout: 'Checking out SVN repository: {repository}',
     svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
+    missingInput: 'Input required: {name}',
     commandFailed: 'SVN command failed with exit code {code}.',
+    invalidCommand: 'Unsupported SVN command: {command}',
     invalidWorkspace: 'The target path is not a directory: {workspace}',
     repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
   },
   'zh-CN': {
-    checkout: '正在检出 SVN 仓库：{repository}',
-    update: '正在更新 SVN 工作副本：{workspace}',
     commit: '正在提交 SVN 工作副本：{workspace}',
-    invalidCommand: '不支持的 SVN 命令：{command}',
-    missingInput: '缺少必填参数：{name}',
+    update: '正在更新 SVN 工作副本：{workspace}',
+    checkout: '正在检出 SVN 仓库：{repository}',
     svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
+    missingInput: '缺少必填参数：{name}',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
+    invalidCommand: '不支持的 SVN 命令：{command}',
     invalidWorkspace: '目标路径不是目录：{workspace}',
     repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
   }
@@ -163,7 +163,7 @@ function getInput(name: string, required = false, trimWhitespace = true): string
   return input;
 }
 
-function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Promise<string> {
+function runSvn(options: SvnOptions, commandArgs: string[], captureOutput = false): Promise<string> {
   return new Promise((resolve, reject) => {
     let stdout = '';
     let stderr = '';
@@ -176,7 +176,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     child.stderr.setEncoding('utf8');
 
     child.stdout.on('data', (data: string) => {
-      if (quiet) {
+      if (captureOutput) {
         stdout += data;
       } else {
         process.stdout.write(data);
@@ -184,7 +184,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
     });
 
     child.stderr.on('data', (data: string) => {
-      if (quiet) {
+      if (captureOutput) {
         stderr += data;
       } else {
         process.stderr.write(data);
@@ -213,7 +213,7 @@ function runSvn(options: SvnOptions, commandArgs: string[], quiet = false): Prom
         resolve(stdout);
       } else {
         const message =
-          quiet && stderr.trim()
+          captureOutput && stderr.trim()
             ? stderr.trim()
             : translate('commandFailed', {
                 code: `${code}`
@@ -233,6 +233,7 @@ function getSvnOptions(): SvnOptions {
   core.setSecret(password);
 
   return {
+    password,
     globalArgs: [
       '--no-auth-cache',
       '--non-interactive',
@@ -240,8 +241,7 @@ function getSvnOptions(): SvnOptions {
       username,
       '--password-from-stdin',
       ...(certificateFailures ? [`--trust-server-cert-failures=${certificateFailures}`] : [])
-    ],
-    password
+    ]
   };
 }
 
@@ -301,7 +301,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     const workingCopy = workspaceInfo['wc-info'];
     const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
 
-    if (!workingCopy || !workingCopyRoot || resolve(workingCopyRoot) !== workspace) {
+    if (!workingCopy || !workingCopyRoot || relative(workingCopyRoot, workspace) !== '') {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
     }
 
