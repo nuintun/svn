@@ -57,10 +57,11 @@ const locales: Record<string, Locale> = {
 };
 
 const xmlParser = new XMLParser({
+  trimValues: false,
+  parseTagValue: false,
   ignoreAttributes: false,
   attributeNamePrefix: '@',
-  parseTagValue: false,
-  trimValues: false
+  allowBooleanAttributes: true
 });
 
 type XmlObject<T extends object = Record<string, unknown>> = T;
