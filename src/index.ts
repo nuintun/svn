@@ -301,7 +301,13 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     const workingCopy = workspaceInfo['wc-info'];
     const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
 
-    if (!workingCopy || !workingCopyRoot || (process.platform === 'win32' ? resolve(workingCopyRoot).toLowerCase() !== workspace.toLowerCase() : resolve(workingCopyRoot) !== workspace)) {
+    if (
+      !workingCopy ||
+      !workingCopyRoot ||
+      (process.platform === 'win32'
+        ? resolve(workingCopyRoot).toLowerCase() !== workspace.toLowerCase()
+        : resolve(workingCopyRoot) !== workspace)
+    ) {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
     }
 
