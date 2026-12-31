@@ -256,6 +256,17 @@ function getRepositoryInfo(entry: InfoEntry): { url: string; uuid: string } {
   return { url, uuid };
 }
 
+function isSamePath(source: string, target: string): boolean {
+  const resolvedSource = resolve(source);
+  const resolvedTarget = resolve(target);
+
+  if (process.platform === 'win32') {
+    return resolvedSource.toLowerCase() === resolvedTarget.toLowerCase();
+  }
+
+  return resolvedSource === resolvedTarget;
+}
+
 async function getOutputs(options: SvnOptions, workspace: string): Promise<void> {
   const log = await runSvn(options, ['log', '--xml', '--limit', '1', '--', workspace], true);
   const logEntries = getXmlObject<LogDocument>(parseXml(log).log);
@@ -304,9 +315,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     if (
       !workingCopy ||
       !workingCopyRoot ||
-      (process.platform === 'win32'
-        ? resolve(workingCopyRoot).toLowerCase() !== workspace.toLowerCase()
-        : resolve(workingCopyRoot) !== workspace)
+      !isSamePath(workingCopyRoot, workspace)
     ) {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
     }
