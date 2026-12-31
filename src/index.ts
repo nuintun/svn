@@ -302,16 +302,18 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
       throw new Error(translate('invalidWorkspace', { workspace }));
     }
 
-    try {
-      const svnStats = await stat(resolve(workspace, '.svn'));
+    let hasSvnDirectory = false;
 
-      if (svnStats.isDirectory()) {
-        workspaceInfo = await getInfo(options, workspace);
-      }
+    try {
+      hasSvnDirectory = (await stat(resolve(workspace, '.svn'))).isDirectory();
     } catch (error) {
       if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
         throw error;
       }
+    }
+
+    if (hasSvnDirectory) {
+      workspaceInfo = await getInfo(options, workspace);
     }
   }
 
