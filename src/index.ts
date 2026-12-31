@@ -9,13 +9,13 @@ import { dirname, resolve } from 'node:path';
 import { mkdir, stat } from 'node:fs/promises';
 
 type Locale = {
-  checkout: string;
-  update: string;
   commit: string;
-  invalidCommand: string;
-  missingInput: string;
+  update: string;
+  checkout: string;
   svnNotFound: string;
+  missingInput: string;
   commandFailed: string;
+  invalidCommand: string;
   invalidWorkspace: string;
   repositoryMismatch: string;
 };
