@@ -395,8 +395,8 @@ async function main(): Promise<void> {
   const options = getSvnOptions();
 
   if (command === 'checkout') {
-    const repository = getInput('repository', true);
     const revision = getInput('revision');
+    const repository = getInput('repository', true);
 
     await checkout(options, repository, workspace, revision);
   } else {
