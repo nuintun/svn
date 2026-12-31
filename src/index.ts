@@ -233,6 +233,7 @@ function getSvnOptions(): SvnOptions {
   const password = getInput('password', true, false);
   const certificateFailures = getInput('trustServerCertificate');
 
+  core.setSecret(username);
   core.setSecret(password);
 
   return {
