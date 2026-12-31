@@ -288,7 +288,13 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
       throw new Error(translate('invalidWorkspace', { workspace }));
     }
 
-    workspaceInfo = await getInfo(options, workspace).catch(() => undefined);
+    try {
+      workspaceInfo = await getInfo(options, workspace);
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes('E155007')) {
+        throw error;
+      }
+    }
   }
 
   if (workspaceInfo) {
