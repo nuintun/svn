@@ -5,7 +5,7 @@
 import * as core from '@actions/core';
 import { spawn } from 'node:child_process';
 import { XMLParser } from 'fast-xml-parser';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { mkdir, stat } from 'node:fs/promises';
 
 type Locale = {
@@ -301,7 +301,7 @@ async function checkout(options: SvnOptions, repository: string, workspace: stri
     const workingCopy = workspaceInfo['wc-info'];
     const workingCopyRoot = getXmlString(workingCopy?.['wcroot-abspath']);
 
-    if (!workingCopy || !workingCopyRoot || relative(workingCopyRoot, workspace) !== '') {
+    if (!workingCopy || !workingCopyRoot || (process.platform === 'win32' ? resolve(workingCopyRoot).toLowerCase() !== workspace.toLowerCase() : resolve(workingCopyRoot) !== workspace)) {
       throw new Error(`Invalid SVN working copy: ${workspace}`);
     }
 
