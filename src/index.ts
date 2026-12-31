@@ -27,25 +27,25 @@ type SvnOptions = {
 
 const locales: Record<string, Locale> = {
   en: {
-    commit: 'Committing SVN working copy: {workspace}',
-    update: 'Updating SVN working copy: {workspace}',
-    checkout: 'Checking out SVN repository: {repository}',
-    svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
     missingInput: 'Input required: {name}',
-    commandFailed: 'SVN command failed with exit code {code}.',
+    update: 'Updating SVN working copy: {workspace}',
+    commit: 'Committing SVN working copy: {workspace}',
     invalidCommand: 'Unsupported SVN command: {command}',
+    checkout: 'Checking out SVN repository: {repository}',
+    commandFailed: 'SVN command failed with exit code {code}.',
     invalidWorkspace: 'The target path is not a directory: {workspace}',
+    svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
     repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
   },
   'zh-CN': {
+    missingInput: '缺少必填参数：{name}',
     commit: '正在提交 SVN 工作副本：{workspace}',
     update: '正在更新 SVN 工作副本：{workspace}',
     checkout: '正在检出 SVN 仓库：{repository}',
-    svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
-    missingInput: '缺少必填参数：{name}',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     invalidCommand: '不支持的 SVN 命令：{command}',
     invalidWorkspace: '目标路径不是目录：{workspace}',
+    svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
     repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
   }
 };
@@ -61,12 +61,12 @@ const xmlParser = new XMLParser({
 type XmlObject<T extends object = Record<string, unknown>> = T;
 
 type InfoEntry = XmlObject<{
-  'wc-info'?: {
-    'wcroot-abspath'?: string;
-  };
   url?: string;
   repository?: {
     uuid?: string;
+  };
+  'wc-info'?: {
+    'wcroot-abspath'?: string;
   };
 }>;
 
@@ -75,8 +75,8 @@ type InfoDocument = XmlObject<{
 }>;
 
 type LogEntry = XmlObject<{
-  msg?: string;
   '@revision'?: string;
+  msg?: string;
 }>;
 
 type LogDocument = XmlObject<{
