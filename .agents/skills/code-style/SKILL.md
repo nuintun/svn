@@ -44,6 +44,41 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 - Use blank lines to make logical boundaries clear, not as decoration.
 - Avoid reformatting unrelated lines or files.
 
+## Ordering
+
+Within the same logical group, apply these two sorting operations in order:
+
+1. Sort lines in ascending, case-sensitive lexicographical order.
+2. Then sort lines by ascending line length.
+
+The intended final order is ascending line length, with case-sensitive lexicographical order as the tie-breaker for lines of equal length.
+
+Apply this ordering to:
+
+- Import declarations within an existing import group.
+- Export declarations within an existing export group.
+- Properties within a type or interface definition.
+- Properties within an object literal only when their order has no semantic significance.
+- `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
+
+Treat each complete declaration or property as one unit. Never sort the physical lines inside a multiline declaration, property, or expression. For a multiline unit that is safe to reorder, use its first line as the sorting line. Keep attached comments and JSDoc with their declaration.
+
+Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Do not move declarations across existing `const` and `let` groups.
+
+Do not sort mechanically when order has semantic significance. In particular:
+
+- Do not reorder imports when the imported modules perform order-dependent initialization or the project relies on their relative evaluation order. This applies to ordinary imports as well as side-effect imports, because an imported module can execute initialization code regardless of whether the import declares bindings. Preserve the order of side-effect imports, polyfills, initialization modules, and any other imports whose order is significant. Inspect the relevant modules when this is not already clear.
+- Do not reorder re-exports when their source modules perform order-dependent initialization or the project relies on their relative evaluation order.
+- Keep variable declarations in dependency order when an initializer uses another declaration, directly or indirectly.
+- Preserve variable initialization order when initializers have side effects or otherwise depend on execution order, even if they do not reference one another.
+- Preserve object property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
+- Preserve any other order required by execution behavior, API semantics, or the surrounding implementation.
+
+When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the general property sort. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract. Apply the same principle to multiple implementations of the same declared shape. If the declared shape does not provide one unambiguous property order, preserve the project's established order rather than guessing.
+
+For a type or interface whose properties are themselves semantically order-sensitive in generated output or tooling, preserve the required order instead of sorting them.
+
+
 ## Implementation
 
 - Preserve existing behavior, public APIs, and compatibility unless the task explicitly requires a change.
