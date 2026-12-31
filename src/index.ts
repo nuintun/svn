@@ -61,12 +61,12 @@ const xmlParser = new XMLParser({
 type XmlObject<T extends object = Record<string, unknown>> = T;
 
 type InfoEntry = XmlObject<{
+  'wc-info'?: {
+    'wcroot-abspath'?: string;
+  };
   url?: string;
   repository?: {
     uuid?: string;
-  };
-  'wc-info'?: {
-    'wcroot-abspath'?: string;
   };
 }>;
 
@@ -75,8 +75,8 @@ type InfoDocument = XmlObject<{
 }>;
 
 type LogEntry = XmlObject<{
-  '@revision'?: string;
   msg?: string;
+  '@revision'?: string;
 }>;
 
 type LogDocument = XmlObject<{
