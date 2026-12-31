@@ -28,28 +28,28 @@ type SvnOptions = {
 
 const locales: Record<string, Locale> = {
   en: {
-    commit: 'Committing SVN working copy: {workspace}',
-    update: 'Updating SVN working copy: {workspace}',
-    checkout: 'Checking out SVN repository: {repository}',
-    svnNotFound: 'SVN client was not found. Make sure svn is installed and available in PATH.',
-    missingInput: 'Input required: {name}',
+    commit: 'Committing changes to {workspace}',
+    update: 'Updating working copy: {workspace}',
+    checkout: 'Checking out repository: {repository}',
+    svnNotFound: 'SVN client not found in PATH.',
+    missingInput: 'Required input is missing: {name}',
     commandFailed: 'SVN command failed with exit code {code}.',
     invalidCommand: 'Unsupported SVN command: {command}',
-    invalidWorkspace: 'The target path is not a directory: {workspace}',
-    workspaceNotEmpty: 'The target directory is not empty: {workspace}',
-    repositoryMismatch: 'The target working copy does not match the specified SVN repository URL: {workspace}'
+    invalidWorkspace: 'Workspace is not a directory: {workspace}',
+    workspaceNotEmpty: 'Workspace is not empty: {workspace}',
+    repositoryMismatch: 'Workspace belongs to a different SVN repository: {workspace}'
   },
   'zh-CN': {
-    commit: '正在提交 SVN 工作副本：{workspace}',
-    update: '正在更新 SVN 工作副本：{workspace}',
-    checkout: '正在检出 SVN 仓库：{repository}',
-    svnNotFound: '未找到 SVN 客户端，请确保已安装 svn 并且位于 PATH 中。',
+    commit: '正在提交更改：{workspace}',
+    update: '正在更新工作副本：{workspace}',
+    checkout: '正在检出仓库：{repository}',
+    svnNotFound: 'PATH 中未找到 SVN 客户端。',
     missingInput: '缺少必填参数：{name}',
     commandFailed: 'SVN 命令执行失败，退出码：{code}。',
     invalidCommand: '不支持的 SVN 命令：{command}',
-    invalidWorkspace: '目标路径不是目录：{workspace}',
-    workspaceNotEmpty: '目标目录不为空：{workspace}',
-    repositoryMismatch: '目标工作副本与指定的 SVN 仓库地址不匹配：{workspace}'
+    invalidWorkspace: '工作目录不是有效目录：{workspace}',
+    workspaceNotEmpty: '工作目录不为空：{workspace}',
+    repositoryMismatch: '工作副本属于其他 SVN 仓库：{workspace}'
   }
 };
 
