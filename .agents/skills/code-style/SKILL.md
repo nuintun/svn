@@ -78,7 +78,6 @@ When an object literal is explicitly checked against or implements a declared ty
 
 For a type or interface whose properties are themselves semantically order-sensitive in generated output or tooling, preserve the required order instead of sorting them.
 
-
 ## Implementation
 
 - Preserve existing behavior, public APIs, and compatibility unless the task explicitly requires a change.
